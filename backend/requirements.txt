@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+sqlalchemy
+bcrypt
+python-jose[cryptography]
+ultralytics
+opencv-python
+numpy
