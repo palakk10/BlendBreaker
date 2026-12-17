@@ -3,7 +3,6 @@ import axios from "axios";
 
 const API_BASE_URL = "http://localhost:8000";
 
-// Shared API client — Login.jsx aur AuthContext.jsx bhi ise use karenge.
 export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -11,7 +10,6 @@ export const api = axios.create({
   },
 });
 
-// Har request ke saath saved authentication token bhejo.
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -25,7 +23,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Image upload aur detection/segmentation prediction.
+
 export const analyzeImage = async (file, mode = "segmentation") => {
   try {
     const formData = new FormData();
@@ -46,6 +44,7 @@ export const analyzeImage = async (file, mode = "segmentation") => {
       processingTime: data.processingTime ?? "1.2 seconds",
       object: data.object ?? "Camouflaged Object",
     };
+
   } catch (error) {
     console.error("API Error:", error);
 
@@ -55,4 +54,28 @@ export const analyzeImage = async (file, mode = "segmentation") => {
       "Image analysis failed"
     );
   }
+};
+
+
+export const saveDetection = async (payload) => {
+  const response = await api.post("/save_detection", payload);
+  return response.data;
+};
+
+
+export const getHistory = async () => {
+  const response = await api.get("/history");
+  return response.data;
+};
+
+
+export const getHistoryItem = async (id) => {
+  const response = await api.get(`/history/${id}`);
+  return response.data;
+};
+
+
+export const deleteHistory = async (id) => {
+  const response = await api.delete(`/history/${id}`);
+  return response.data;
 };

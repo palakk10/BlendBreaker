@@ -8,14 +8,16 @@ from app import models
 from app.routes.auth_routes import router as auth_router
 from app.routes.prediction_routes import router as prediction_router
 from app.routes.history_routes import router as history_router
+from app.routes.admin_routes import router as admin_router
+from app.routes.restore_routes import router as restore_router
 
 
 # --------------------------------------------------
 # 1. DATABASE INITIALIZATION
 # --------------------------------------------------
 
-# Existing tables ko preserve karega.
-# Missing tables ko create karega.
+# Creates missing tables only.
+# Existing tables and records are preserved.
 Base.metadata.create_all(bind=engine)
 
 
@@ -29,7 +31,7 @@ app = FastAPI(
         "Camouflaged Object Detection "
         "and Segmentation API"
     ),
-    version="1.0.0"
+    version="2.0.0"
 )
 
 
@@ -39,7 +41,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -50,14 +55,20 @@ app.add_middleware(
 # 4. REGISTER API ROUTERS
 # --------------------------------------------------
 
-# Signup and login
+# User signup and login
 app.include_router(auth_router)
 
-# Object detection and segmentation
+# YOLOv8 object detection and segmentation
 app.include_router(prediction_router)
 
-# Save, view, and delete history
+# Save, view, and archive prediction history
 app.include_router(history_router)
+
+# Admin dashboard and management
+app.include_router(admin_router)
+
+# History restoration and approval requests
+app.include_router(restore_router)
 
 
 # --------------------------------------------------

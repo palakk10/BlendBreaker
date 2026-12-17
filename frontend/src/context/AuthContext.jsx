@@ -6,11 +6,14 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+
   const [token, setToken] = useState(() => {
     return localStorage.getItem('token') || null;
   });
+
   const [authReady, setAuthReady] = useState(false);
 
+  // Check whether a user is logged in
   useEffect(() => {
     const validateSession = async () => {
       if (!token) {
@@ -22,23 +25,32 @@ export const AuthProvider = ({ children }) => {
       try {
         api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-        // Protected endpoint se token validate karo.
-        const response = await api.get('/history');
+        // Validate token using protected backend endpoint
+        await api.get('/history');
 
-        setUser({
-          name: localStorage.getItem('name'),
-          email: localStorage.getItem('email'),
-        });
+        const savedUser = {
+          name: localStorage.getItem('name') || '',
+          email: localStorage.getItem('email') || '',
+          role: localStorage.getItem('role') || 'user'
+        };
+
+        setUser(savedUser);
+
       } catch (error) {
-        if (error.response?.status === 401) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('name');
-          localStorage.removeItem('email');
+        if (
+          error.response?.status === 401 ||
+          error.response?.status === 403
+        ) {
+          logout();
+        } else {
+          // Keep existing session if backend is temporarily unavailable
+          const savedUser = {
+            name: localStorage.getItem('name') || '',
+            email: localStorage.getItem('email') || '',
+            role: localStorage.getItem('role') || 'user'
+          };
 
-          delete api.defaults.headers.common['Authorization'];
-
-          setToken(null);
-          setUser(null);
+          setUser(savedUser);
         }
       } finally {
         setAuthReady(true);
@@ -48,42 +60,65 @@ export const AuthProvider = ({ children }) => {
     validateSession();
   }, [token]);
 
+  // Login function
   const login = async (email, password) => {
     const formData = new URLSearchParams();
+
     formData.append('username', email);
     formData.append('password', password);
 
-    const res = await api.post('/login', formData);
+    const response = await api.post('/login', formData);
 
-    localStorage.setItem('token', res.data.access_token);
-    localStorage.setItem('name', res.data.name);
-    localStorage.setItem('email', res.data.email);
+    const userData = {
+      name: response.data.name,
+      email: response.data.email,
+      role: response.data.role || 'user'
+    };
+
+    const newToken = response.data.access_token;
+
+    // Save login details
+    localStorage.setItem('token', newToken);
+    localStorage.setItem('name', userData.name);
+    localStorage.setItem('email', userData.email);
+    localStorage.setItem('role', userData.role);
 
     api.defaults.headers.common['Authorization'] =
-      `Bearer ${res.data.access_token}`;
+      `Bearer ${newToken}`;
 
-    setUser({
-      name: res.data.name,
-      email: res.data.email,
-    });
+    setUser(userData);
+    setToken(newToken);
+    setAuthReady(true);
 
-    setToken(res.data.access_token);
+    return userData;
   };
 
+  // Logout function
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('name');
     localStorage.removeItem('email');
+    localStorage.removeItem('role');
 
     delete api.defaults.headers.common['Authorization'];
 
     setToken(null);
     setUser(null);
+    setAuthReady(true);
   };
+
+  const isAdmin = user?.role === 'admin';
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, logout, authReady }}
+      value={{
+        user,
+        token,
+        login,
+        logout,
+        authReady,
+        isAdmin
+      }}
     >
       {children}
     </AuthContext.Provider>
